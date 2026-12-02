@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6658d3">
+<title>맞춤법 랜덤 퀴즈</title>
+<style>
+:root{--ink:#24233a;--muted:#77758c;--purple:#6658d3;--pale:#f2f0ff;--line:#e8e6f1;--green:#16845b;--red:#c34c5a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(135deg,#f6f4ff,#f8fbff 55%,#fff7f2);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--ink);padding:24px 14px}
+.wrap{max-width:720px;margin:0 auto}
+header{text-align:center;padding:24px 10px 18px}
+.logo{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:19px;background:var(--purple);color:white;font-size:27px;box-shadow:0 8px 22px #6658d344}
+h1{font-size:clamp(26px,6vw,36px);margin:14px 0 7px;letter-spacing:-1.2px}
+.sub{color:var(--muted);font-size:14px}
+.card{background:#fff;border:1px solid #eeedf5;border-radius:24px;padding:clamp(20px,5vw,34px);box-shadow:0 16px 50px #39305e0c}
+.topline{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;margin-bottom:12px}
+.track{height:8px;background:#efedf7;border-radius:99px;overflow:hidden;margin-bottom:27px}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#8276ed,#5d50c7);border-radius:99px;transition:width .25s}
+.prompt{text-align:center;padding:12px 0 22px}
+.prompt small{display:block;color:var(--muted);font-size:13px;margin-bottom:12px}
+.prompt h2{font-size:clamp(22px,5vw,29px);line-height:1.4;margin:0;letter-spacing:-.7px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 22px}
+.choice{border:1.5px solid var(--line);border-radius:15px;padding:17px 12px;background:#fff;font-size:17px;font-weight:700;color:var(--ink);cursor:pointer;min-height:64px;transition:.15s}
+.choice:hover{border-color:#a9a1ef;background:#faf9ff}
+.choice.selected{border-color:var(--purple);background:var(--pale);color:#5144b5;box-shadow:0 0 0 2px #6658d31a}
+.choice:disabled{cursor:default;opacity:1}
+.choice.correct{border-color:#75c9a6;background:#effaf5;color:var(--green)}
+.choice.wrong{border-color:#e6a0a7;background:#fff3f4;color:var(--red)}
+.feedback{display:none;border-radius:14px;padding:14px 16px;margin:0 0 18px;font-size:14px;line-height:1.6}
+.feedback.show{display:block}
+.feedback.good{background:#effaf5;color:#146d4b}
+.feedback.bad{background:#fff3f4;color:#a33c49}
+.actions{display:flex;gap:10px}
+button.primary,button.secondary{border:0;border-radius:14px;padding:15px 18px;font-size:15px;font-weight:700;cursor:pointer}
+.primary{background:var(--purple);color:white;flex:1;box-shadow:0 7px 16px #6658d32b}
+.primary:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.secondary{background:#f1f0f7;color:#55536b}
+.result{text-align:center}
+.score{font-size:54px;font-weight:800;color:var(--purple);letter-spacing:-2px;margin:14px 0 4px}
+.result p{color:var(--muted);line-height:1.6}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:24px 0}
+.stat{background:#f8f7fc;border-radius:15px;padding:16px}
+.stat b{display:block;font-size:24px;margin-bottom:3px}
+.stat span{font-size:12px;color:var(--muted)}
+.review{text-align:left;margin:20px 0}
+.review h3{font-size:16px}
+.review-item{padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.6}
+.review-item b{display:block;margin-bottom:3px}
+.hidden{display:none!important}
+footer{text-align:center;color:#9a98a9;font-size:12px;padding:20px 8px}
+@media(max-width:420px){body{padding:12px 10px}.choices{gap:8px}.choice{font-size:15px;padding:14px 7px}.actions{flex-direction:column}.secondary{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">가</div>
+  <h1>맞춤법 랜덤 퀴즈</h1>
+  <div class="sub">헷갈리는 맞춤법 17문제, 직접 골라서 실력을 확인해 봐요!</div>
+</header>
+<main class="card" id="quiz">
+  <div class="topline"><span id="progressText">1 / 17</span><span id="scoreText">정답 0개</span></div>
+  <div class="track"><div class="fill" id="progress"></div></div>
+  <section class="prompt">
+    <small>다음 중 올바른 표기를 선택하세요</small>
+    <h2 id="question">올바른 표기는?</h2>
+  </section>
+  <div class="choices" id="choices"></div>
+  <div class="feedback" id="feedback" aria-live="polite"></div>
+  <div class="actions">
+    <button class="primary" id="next" disabled>정답 확인</button>
+    <button class="secondary hidden" id="quit">처음으로</button>
+  </div>
+</main>
+<section class="card result hidden" id="result">
+  <div class="logo">✓</div>
+  <h2>퀴즈 완료!</h2>
+  <div class="score" id="finalScore">0 / 17</div>
+  <p id="resultMessage"></p>
+  <div class="stats">
+    <div class="stat"><b id="correctCount">0</b><span>맞힌 문제</span></div>
+    <div class="stat"><b id="wrongCount">0</b><span>다시 볼 문제</span></div>
+  </div>
+  <div class="review" id="review"></div>
+  <div class="actions">
+    <button class="primary" id="retry">오답만 다시 풀기</button>
+    <button class="secondary" id="restart">전체 다시 풀기</button>
+  </div>
+</section>
+<footer>문제 순서와 보기 순서는 퀴즈를 시작할 때마다 무작위로 바뀝니다.</footer>
+</div>
+<script>
+const bank = [
+ ["산뜻하다","산듯하다","산뜻하다"],
+ ["갈라","갈러","갈라"],
+ ["날러","날라","날라"],
+ ["좋이","좋히","좋이"],
+ ["작히","작이","작히"],
+ ["족이","족히","족히"],
+ ["곳곳이","곳곳히","곳곳이"],
+ ["낱낱이","낱낱히","낱낱이"],
+ ["집집히","집집이","집집이"],
+ ["꾸준히","꾸준이","꾸준히"],
+ ["꺠끗이","깨끗히","깨끗이"],
+ ["곰곰이","곰곰히","곰곰이"],
+ ["-(으)ㄹ거나","-(으)ㄹ꺼나","-(으)ㄹ거나"],
+ ["-(으)ㄹ껄","-(으)ㄹ걸","-(으)ㄹ걸"],
+ ["-(으)ㄹ게","-(으)ㄹ께","-(으)ㄹ게"],
+ ["-(으)ㄹ까?","-(으)ㄹ가?","-(으)ㄹ까?"],
+ ["-(으)ㄹ꼬?","-(으)ㄹ고?","-(으)ㄹ꼬?"]
+];
+const $ = id => document.getElementById(id);
+const shuffle = a => {const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+let questions=[], index=0, selected=null, checked=false, wrong=[];
+function start(list=bank){questions=shuffle(list).map(q=>({q:q[0],opts:shuffle([q[0],q[1]]),answer:q[2]}));index=0;selected=null;checked=false;wrong=[];$('quiz').classList.remove('hidden');$('result').classList.add('hidden');render();}
+function render(){
+ const item=questions[index];selected=null;checked=false;
+ $('progressText').textContent=`${index+1} / ${questions.length}`;
+ $('scoreText').textContent=`정답 ${index-wrong.length}개`;
+ $('progress').style.width=`${index/questions.length*100}%`;
+ $('question').textContent=item.q.includes('(')||item.q.includes('?')?'올바른 표기를 고르세요':`‘${item.q}’와 비교해 올바른 표기를 고르세요`;
+ $('choices').innerHTML='';
+ item.opts.forEach(opt=>{const b=document.createElement('button');b.className='choice';b.textContent=opt;b.onclick=()=>choose(opt,b);$('choices').appendChild(b);});
+ $('feedback').className='feedback';$('feedback').textContent='';
+ $('next').disabled=true;$('next').textContent='정답 확인';$('quit').classList.remove('hidden');
+}
+function choose(opt,btn){if(checked)return;selected=opt;document.querySelectorAll('.choice').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');$('next').disabled=false;}
+function submit(){
+ const item=questions[index];
+ if(!checked){
+   if(selected===null)return;
+   checked=true;const good=selected===item.answer;
+   if(!good)wrong.push(item);
+   document.querySelectorAll('.choice').forEach(b=>{b.disabled=true;if(b.textContent===item.answer)b.classList.add('correct');else if(b.textContent===selected)b.classList.add('wrong');});
+   $('feedback').className='feedback show '+(good?'good':'bad');
+   $('feedback').textContent=good?'정답이에요! 잘했어요 🎉':`아쉬워요! 정답은 ‘${item.answer}’입니다.`;
+   $('scoreText').textContent=`정답 ${index+1-wrong.length}개`;
+   $('next').textContent=index===questions.length-1?'결과 보기':'다음 문제';
+ }else{index++;if(index>=questions.length)finish();else render();}
+}
+function finish(){
+ $('quiz').classList.add('hidden');$('result').classList.remove('hidden');
+ const correct=questions.length-wrong.length;
+ $('finalScore').textContent=`${correct} / ${questions.length}`;
+ $('correctCount').textContent=correct;$('wrongCount').textContent=wrong.length;
+ $('resultMessage').textContent=wrong.length===0?'모든 문제를 맞혔어요! 완벽해요!':wrong.length<=4?'아주 잘했어요! 틀린 문제만 한 번 더 확인해 봐요.':'수고했어요! 오답을 다시 풀면서 익혀 봐요.';
+ $('retry').disabled=wrong.length===0;$('retry').textContent=wrong.length===0?'다시 풀 오답이 없어요':'오답만 다시 풀기';
+ $('review').innerHTML='';
+ if(wrong.length){const h=document.createElement('h3');h.textContent='다시 확인할 문제';$('review').appendChild(h);wrong.forEach((q,i)=>{const d=document.createElement('div');d.className='review-item';const b=document.createElement('b');b.textContent=`${i+1}. ${q.q}`;const s=document.createElement('span');s.textContent=`정답: ${q.answer}`;d.append(b,s);$('review').appendChild(d);});}
+}
+$('next').onclick=submit;
+$('retry').onclick=()=>start(wrong.map(x=>[x.q,x.opts.find(o=>o!==x.answer)??x.q,x.answer]));
+$('restart').onclick=()=>start();
+$('quit').onclick=()=>start();
+start();
+</script>
+</body>
+</html>
