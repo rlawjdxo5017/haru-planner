@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3157d5">
+<title>랜덤 맞춤법 퀴즈</title>
+<style>
+  :root { color-scheme: light; --ink:#20243a; --muted:#70758a; --line:#e5e8f0; --blue:#3157d5; --blue2:#edf1ff; --green:#16834b; --red:#c43c48; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:linear-gradient(180deg,#f2f5ff 0,#f8f9fc 260px,#f8f9fc 100%); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+  main { width:min(760px,100%); margin:0 auto; padding:28px 18px 56px; }
+  header { padding:16px 4px 22px; }
+  .eyebrow { color:var(--blue); font-weight:800; letter-spacing:.08em; font-size:12px; }
+  h1 { margin:8px 0 8px; font-size:clamp(27px,6vw,38px); letter-spacing:-.04em; }
+  .sub { color:var(--muted); line-height:1.6; margin:0; }
+  .panel { background:white; border:1px solid var(--line); border-radius:22px; padding:22px; box-shadow:0 12px 36px rgba(31,48,100,.06); }
+  .topline { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+  .pill { background:var(--blue2); color:var(--blue); font-weight:750; font-size:12px; padding:7px 11px; border-radius:999px; }
+  .count { color:var(--muted); font-size:13px; font-weight:650; }
+  .track { height:8px; background:#edf0f6; border-radius:99px; overflow:hidden; margin-bottom:20px; }
+  .fill { height:100%; width:0; background:var(--blue); border-radius:99px; transition:width .2s; }
+  .question { border:1px solid var(--line); border-radius:16px; padding:17px; margin:12px 0; }
+  .qhead { display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:12px; }
+  .qnum { color:var(--muted); font-size:12px; font-weight:750; }
+  .prompt { font-size:clamp(19px,4.4vw,23px); font-weight:800; letter-spacing:-.025em; overflow-wrap:anywhere; }
+  input { display:block; width:100%; margin-top:14px; border:1.5px solid #dce1ec; border-radius:11px; padding:13px 14px; font:inherit; font-size:16px; outline:none; background:#fff; color:var(--ink); }
+  input:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(49,87,213,.12); }
+  input:disabled { background:#f7f8fb; color:#555; }
+  .feedback { display:none; margin-top:11px; font-size:14px; line-height:1.5; font-weight:750; }
+  .feedback.show { display:block; }
+  .correct { color:var(--green); }
+  .incorrect { color:var(--red); }
+  button { border:0; border-radius:12px; padding:14px 18px; font:inherit; font-weight:800; cursor:pointer; transition:transform .08s,opacity .15s; }
+  button:active { transform:scale(.99); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .primary { width:100%; background:var(--blue); color:white; margin-top:12px; }
+  .secondary { width:100%; background:#f0f2f8; color:#34394f; margin-top:10px; }
+  .summary { background:#f5f7ff; border-radius:16px; padding:18px; margin-bottom:16px; }
+  .score { font-size:34px; font-weight:900; letter-spacing:-.04em; color:var(--blue); }
+  .summary p { margin:4px 0 0; color:var(--muted); }
+  .result-row { border-bottom:1px solid var(--line); padding:12px 2px; display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+  .result-row:last-child { border-bottom:0; }
+  .result-main { min-width:0; }
+  .result-prompt { font-weight:750; overflow-wrap:anywhere; }
+  .result-detail { color:var(--muted); font-size:13px; margin-top:4px; overflow-wrap:anywhere; }
+  .status { flex:none; font-size:12px; font-weight:800; padding:5px 9px; border-radius:999px; }
+  .status.ok { background:#e8f7ef; color:var(--green); }
+  .status.no { background:#fff0f1; color:var(--red); }
+  .done { text-align:center; padding:28px 10px; }
+  .trophy { font-size:44px; }
+  .done h2 { margin:8px 0; font-size:26px; }
+  .done p { color:var(--muted); }
+  .foot { text-align:center; color:#9297a8; font-size:12px; margin-top:18px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">KOREAN SPELLING PRACTICE</div>
+    <h1>랜덤 맞춤법 퀴즈 ✍️</h1>
+    <p class="sub">보기의 두 표기 중 올바른 표기를 직접 입력해 보세요.<br>문제 순서와 보기 순서는 매번 무작위로 바뀝니다.</p>
+  </header>
+  <section class="panel" id="quizPanel">
+    <div class="topline">
+      <span class="pill" id="modePill">전체 문제</span>
+      <span class="count" id="progressText">0 / 17개 입력</span>
+    </div>
+    <div class="track"><div class="fill" id="progressFill"></div></div>
+    <div id="questions"></div>
+    <button class="primary" id="submitBtn">답안 제출하고 채점하기</button>
+  </section>
+  <section class="panel" id="resultPanel" hidden>
+    <div class="summary">
+      <div class="score" id="scoreText">0 / 17</div>
+      <strong>채점 결과</strong>
+      <p id="summaryText"></p>
+    </div>
+    <div id="results"></div>
+    <button class="primary" id="retryBtn">오답만 다시 풀기</button>
+    <button class="secondary" id="restartBtn">새로운 랜덤 퀴즈 시작</button>
+  </section>
+  <section class="panel" id="donePanel" hidden>
+    <div class="done">
+      <div class="trophy">🏆</div>
+      <h2>전부 정답이에요!</h2>
+      <p>이번 단계의 문제를 모두 맞혔습니다.</p>
+      <button class="primary" id="doneRestartBtn">새로운 랜덤 퀴즈 시작</button>
+    </div>
+  </section>
+  <div class="foot">입력한 답은 이 브라우저 안에서만 처리됩니다.</div>
+</main>
+<script>
+const bank = [
+  {id:0, a:"산뜻하다", b:"산듯하다", answer:"산뜻하다"},
+  {id:1, a:"갈라", b:"갈러", answer:"갈라"},
+  {id:2, a:"날러", b:"날라", answer:"날라"},
+  {id:3, a:"좋이", b:"좋히", answer:"좋이"},
+  {id:4, a:"작히", b:"작이", answer:"작히"},
+  {id:5, a:"족이", b:"족히", answer:"족히"},
+  {id:6, a:"곳곳이", b:"곳곳히", answer:"곳곳이"},
+  {id:7, a:"낱낱이", b:"낱낱히", answer:"낱낱이"},
+  {id:8, a:"집집히", b:"집집이", answer:"집집이"},
+  {id:9, a:"꾸준히", b:"꾸준이", answer:"꾸준히"},
+  {id:10, a:"꺠끗이", b:"깨끗히", answer:"깨끗이"},
+  {id:11, a:"곰곰이", b:"곰곰히", answer:"곰곰이"},
+  {id:12, a:"-(으)ㄹ거나", b:"-(으)ㄹ꺼나", answer:"-(으)ㄹ거나"},
+  {id:13, a:"-(으)ㄹ껄", b:"-(으)ㄹ걸", answer:"-(으)ㄹ걸"},
+  {id:14, a:"-(으)ㄹ게", b:"-(으)ㄹ께", answer:"-(으)ㄹ게"},
+  {id:15, a:"-(으)ㄹ까?", b:"-(으)ㄹ가?", answer:"-(으)ㄹ까?"},
+  {id:16, a:"-(으)ㄹ꼬?", b:"-(으)ㄹ고?", answer:"-(으)ㄹ꼬?"}
+];
+
+const $ = id => document.getElementById(id);
+let active = [];
+let answers = {};
+let missed = [];
+let mode = "all";
+
+function shuffle(items) {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function makeRound(items) {
+  return shuffle(items).map(q => ({
+    ...q,
+    options: shuffle([q.a, q.b])
+  }));
+}
+function startNew() {
+  mode = "all";
+  answers = {};
+  missed = [];
+  active = makeRound(bank);
+  renderQuiz();
+}
+function startRetry() {
+  mode = "retry";
+  answers = {};
+  active = makeRound(missed);
+  renderQuiz();
+}
+function renderQuiz() {
+  $("quizPanel").hidden = false;
+  $("resultPanel").hidden = true;
+  $("donePanel").hidden = true;
+  $("modePill").textContent = mode === "retry" ? "오답 재도전" : "전체 문제";
+  $("submitBtn").textContent = mode === "retry" ? "재도전 답안 채점하기" : "답안 제출하고 채점하기";
+  $("questions").innerHTML = "";
+  active.forEach((q, index) => {
+    const article = document.createElement("article");
+    article.className = "question";
+    const label = document.createElement("label");
+    label.htmlFor = `answer-${q.id}`;
+    label.innerHTML = `<div class="qhead"><span class="qnum">QUESTION ${String(index+1).padStart(2,"0")}</span></div>`;
+    const prompt = document.createElement("div");
+    prompt.className = "prompt";
+    prompt.textContent = `${q.options[0]} / ${q.options[1]}`;
+    const input = document.createElement("input");
+    input.id = `answer-${q.id}`;
+    input.type = "text";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.placeholder = "정답을 정확하게 입력하세요";
+    input.value = answers[q.id] || "";
+    input.setAttribute("aria-label", `문제 ${index+1} 정답`);
+    input.addEventListener("input", e => {
+      answers[q.id] = e.target.value;
+      updateProgress();
+    });
+    article.append(label, prompt, input);
+    $("questions").appendChild(article);
+  });
+  updateProgress();
+  $("submitBtn").disabled = false;
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function updateProgress() {
+  const filled = active.filter(q => (answers[q.id] || "").trim().length > 0).length;
+  $("progressText").textContent = `${filled} / ${active.length}개 입력`;
+  $("progressFill").style.width = `${active.length ? filled / active.length * 100 : 0}%`;
+}
+function grade() {
+  missed = active.filter(q => (answers[q.id] || "").trim() !== q.answer);
+  const correct = active.length - missed.length;
+  $("quizPanel").hidden = true;
+  if (missed.length === 0) {
+    $("donePanel").hidden = false;
+    $("resultPanel").hidden = true;
+    return;
+  }
+  $("resultPanel").hidden = false;
+  $("donePanel").hidden = true;
+  $("scoreText").textContent = `${correct} / ${active.length}`;
+  $("summaryText").textContent = `틀린 문제 ${missed.length}개를 모았습니다. 오답만 다시 풀 수 있어요.`;
+  $("results").innerHTML = "";
+  active.forEach((q, index) => {
+    const ok = (answers[q.id] || "").trim() === q.answer;
+    const row = document.createElement("div");
+    row.className = "result-row";
+    const main = document.createElement("div");
+    main.className = "result-main";
+    const prompt = document.createElement("div");
+    prompt.className = "result-prompt";
+    prompt.textContent = `${index+1}. ${q.options.join(" / ")}`;
+    const detail = document.createElement("div");
+    detail.className = "result-detail";
+    detail.textContent = `입력: ${answers[q.id] || "미입력"} · 정답: ${q.answer}`;
+    main.append(prompt, detail);
+    const status = document.createElement("span");
+    status.className = `status ${ok ? "ok" : "no"}`;
+    status.textContent = ok ? "정답" : "오답";
+    row.append(main, status);
+    $("results").appendChild(row);
+  });
+  $("retryBtn").textContent = `오답 ${missed.length}개 다시 풀기`;
+  $("retryBtn").disabled = missed.length === 0;
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+$("submitBtn").addEventListener("click", grade);
+$("retryBtn").addEventListener("click", startRetry);
+$("restartBtn").addEventListener("click", startNew);
+$("doneRestartBtn").addEventListener("click", startNew);
+startNew();
+</script>
+</body>
+</html>
